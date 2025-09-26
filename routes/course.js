@@ -1,35 +1,35 @@
-// Import express module 
-// let express = require('express');
-// Create a new Router instance for course routes
-// let router = express.Router();
-
-
-// Import Router from express module
 const { Router } = require("express");
-
-// Import courseModel from db.js
-const { courseModel } = require("../db");
-
-// Create a new Router instance for course routes
 const courseRouter = Router();
+const { purchaseModel, courseModel } = require("../db");
+const { userMiddleware } = require("../middleware.js/user");
 
-// Define the course routes for previewing a course
-courseRouter.get("/preview", function (req, res) {
-    // you would expect the user to pay money to purchase a course
+courseRouter.post("/purchase", userMiddleware, async function (req, res) {
+    const userId = req.userId;
+    const courseId = req.body.courseId;
 
-    res.json({
-        message: "Priview endpoint!",
+    if (!courseId) {
+        return res.status(400).json({ message: "Please provide a courseId" });
+    }
+
+    const existingPurchase = await purchaseModel.findOne({
+        courseId: courseId,
+        userId: userId
     });
+
+    if (existingPurchase) {
+        return res.status(400).json({ message: "You have already bought this course" });
+    }
+
+    await purchaseModel.create({ courseId: courseId, userId: userId });
+
+    res.status(201).json({ message: "You have successfully bought the course" });
 });
 
-// Define the course routes for getting all courses
-courseRouter.get("/courses", function (req, res) {
-    res.json({
-        message: "Pourses endpoint!",
-    });
+courseRouter.get("/preview", async function (req, res) {
+    const courses = await courseModel.find({});
+    res.status(200).json({ courses: courses });
 });
 
-// Export the courseRouter so that it can be used in other files
 module.exports = {
-    courseRouter: courseRouter,
+    courseRouter: courseRouter
 };
